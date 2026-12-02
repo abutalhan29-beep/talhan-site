@@ -6,19 +6,44 @@
     <title>তালহান টেক হাব - স্মার্ট গ্যাজেট স্টোর</title>  
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
+      const ONESIGNAL_APP_ID = "82101ece-78e4-4f05-84c1-1104f225dd24";
+      const SITE_BASE_PATH = "/talhan-site/";
+      const SW_FILE_PATH = SITE_BASE_PATH + "OneSignalSDK.sw.js";
+
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function(OneSignal) {
         await OneSignal.init({
-          appId: "82101ece-78e4-4f05-84c1-1104f225dd24",
-          serviceWorkerParam: { scope: "/talhan-site/" },
-          serviceWorkerPath: "/talhan-site/OneSignalSDK.sw.js",
+          appId: ONESIGNAL_APP_ID,
+          serviceWorkerParam: { scope: SITE_BASE_PATH },
+          serviceWorkerPath: SW_FILE_PATH,
           allowLocalhostAsSecureOrigin: true
         });
       });
 
+      function verifyActiveSubscription(OneSignal) {
+        const sub = OneSignal && OneSignal.User ? OneSignal.User.PushSubscription : null;
+        if (!sub) return false;
+        return Boolean(sub.optedIn && sub.id);
+      }
+
+      async function waitForSubscription(OneSignal, maxWaitMs = 6000) {
+        const startTime = Date.now();
+        while (Date.now() - startTime < maxWaitMs) {
+          if (verifyActiveSubscription(OneSignal)) {
+            return true;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 400));
+        }
+        return verifyActiveSubscription(OneSignal);
+      }
+
       function enablePushNotifications() {
         const statusEl = document.getElementById("push-status");
-        if (statusEl) statusEl.textContent = "অনুমতি চাওয়া হচ্ছে...";
+        const setStatus = (msg) => {
+          if (statusEl) statusEl.textContent = msg;
+        };
+
+        setStatus("অনুমতি যাচাই ও সাবস্ক্রিপশন প্রক্রিয়া চলছে...");
 
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         window.OneSignalDeferred.push(async function(OneSignal) {
@@ -26,22 +51,25 @@
             if (!OneSignal.Notifications.permission) {
               await OneSignal.Notifications.requestPermission();
             }
+
+            if (!OneSignal.Notifications.permission) {
+              setStatus("নোটিফিকেশন অনুমতি দেওয়া হয়নি। ব্রাউজার সেটিংস থেকে Allow করুন।");
+              return;
+            }
+
             if (!OneSignal.User.PushSubscription.optedIn) {
               await OneSignal.User.PushSubscription.optIn();
             }
 
-            setTimeout(() => {
-              const isOptedIn = Boolean(OneSignal.User.PushSubscription.optedIn);
-              if (statusEl) {
-                statusEl.textContent = isOptedIn
-                  ? "✅ নোটিফিকেশন চালু হয়েছে!"
-                  : "ব্রাউজারে অনুমতি চেক করুন বা পেজ রিফ্রেশ করুন।";
-              }
-            }, 1500);
-          } catch (err) {
-            if (statusEl) {
-              statusEl.textContent = "সমস্যা হয়েছে: " + (err && err.message ? err.message : "আবার চেষ্টা করুন।");
+            const isSubscribed = await waitForSubscription(OneSignal, 6000);
+
+            if (isSubscribed) {
+              setStatus("✅ নোটিফিকেশন চালু হয়েছে! (Subscription ID সক্রিয়)");
+            } else {
+              setStatus("সাবস্ক্রিপশন এখনো সম্পূর্ণ হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।");
             }
+          } catch (err) {
+            setStatus("সাবস্ক্রিপশন সম্পন্ন করা যায়নি: " + (err && err.message ? err.message : "আবার চেষ্টা করুন।"));
           }
         });
       }
