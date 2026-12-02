@@ -36,6 +36,7 @@
             font-size: 14px;
             cursor: pointer;
             margin-top: 10px;
+            transition: background 0.3s ease;
         }
         .notify-btn:hover {
             background: #218838;
@@ -364,34 +365,45 @@
     </div>  
 
     <!-- start webpushr tracking code -->
-    <script>(function(w,d, s, id) {if(typeof(w.webpushr)!=='undefined') return;w.webpushr=w.webpushr||function(){(w.webpushr.q=w.webpushr.q||[]).push(arguments)};var js, fjs = d.getElementsByTagName(s)[0];js = d.createElement(s); js.id = id;js.async=1;js.src = "https://cdn.webpushr.com/app.min.js";fjs.parentNode.appendChild(js);}(window,document, 'script', 'webpushr-jssdk'));webpushr('setup',{'key':'BJHNKjwHuTiZ2POvPEAZom8wwSnbuf9OSSW9zAK3fwOMaeVb776C4YJsfpN_Z689CCseB3Z-s_prePV3wM7n4L4'});</script>
+    <script>(function(w,d, s, id) {if(typeof(w.webpushr)!=='undefined') return;w.webpushr=w.webpushr||function(){(w.webpushr.q=w.webpushr.q||[]).push(arguments)};var js, fjs = d.getElementsByTagName(s)[0];js = d.createElement(s); js.id = id;js.async=1;js.src = "https://cdn.webpushr.com/app.min.js";fjs.parentNode.appendChild(js);}(window,document, 'script', 'webpushr-jssdk'));webpushr('setup',{'key':'BJHNKjwHuTiZ2POvPEAZom8wwSnbuf9OSSW9zAK3fwOMaeVb776C4YJsfpN_Z689CCseB3Z-s_prePV3wM7n4L4','sw_path':'/talhan-site/webpushr-sw.js'});</script>
     <!-- end webpushr tracking code -->
 
     <script>
       function triggerWebpushrPrompt() {
+        const btn = document.querySelector(".notify-btn");
         const statusEl = document.getElementById("push-status");
+        
         if (!("Notification" in window)) {
           statusEl.textContent = "এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না।";
           return;
         }
         if (Notification.permission === "granted") {
-          statusEl.textContent = "✅ আপনার নোটিফিকেশন ইতিমধ্যেই চালু আছে!";
+          btn.style.background = "#0088cc";
+          btn.textContent = "✅ নোটিফিকেশন চালু আছে";
+          statusEl.textContent = "আপনার নোটিফিকেশন ইতিমধ্যেই চালু আছে!";
           return;
         }
         if (Notification.permission === "denied") {
+          btn.style.background = "#dc3545";
           statusEl.textContent = "⚠️ ব্রাউজার সেটিংস থেকে নোটিফিকেশন Block করা আছে, তা Allow করুন।";
           return;
         }
         if (typeof webpushr !== "undefined") {
+          btn.style.background = "#ff9800";
+          btn.textContent = "⏳ পপ-আপে Allow দিন...";
           webpushr('showPrompt');
           statusEl.textContent = "ওপরের পপ-আপে Allow দিন...";
           
           const checkPerm = setInterval(function() {
             if (Notification.permission === "granted") {
-              statusEl.textContent = "✅ সফলভাবে অফার নোটিফিকেশন চালু হয়েছে!";
+              btn.style.background = "#0088cc";
+              btn.textContent = "✅ নোটিফিকেশন চালু হয়েছে";
+              statusEl.textContent = "সফলভাবে অফার নোটিফিকেশন চালু হয়েছে!";
               clearInterval(checkPerm);
             } else if (Notification.permission === "denied") {
-              statusEl.textContent = "❌ আপনি নোটিফিকেশন ব্লক করেছেন।";
+              btn.style.background = "#dc3545";
+              btn.textContent = "❌ নোটিফিকেশন ব্লক করা";
+              statusEl.textContent = "আপনি নোটিফিকেশন ব্লক করেছেন।";
               clearInterval(checkPerm);
             }
           }, 1000);
