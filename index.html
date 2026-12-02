@@ -364,11 +364,23 @@
         </div>  
     </div>  
 
-    <!-- start webpushr tracking code -->
-    <script>(function(w,d, s, id) {if(typeof(w.webpushr)!=='undefined') return;w.webpushr=w.webpushr||function(){(w.webpushr.q=w.webpushr.q||[]).push(arguments)};var js, fjs = d.getElementsByTagName(s)[0];js = d.createElement(s); js.id = id;js.async=1;js.src = "https://cdn.webpushr.com/app.min.js";fjs.parentNode.appendChild(js);}(window,document, 'script', 'webpushr-jssdk'));webpushr('setup',{'key':'BJHNKjwHuTiZ2POvPEAZom8wwSnbuf9OSSW9zAK3fwOMaeVb776C4YJsfpN_Z689CCseB3Z-s_prePV3wM7n4L4','sw_path':'/talhan-site/webpushr-sw.js'});</script>
+    <!-- start webpushr tracking code --> 
+    <script>(function(w,d, s, id) {if(typeof(w.webpushr)!=='undefined') return;w.webpushr=w.webpushr||function(){(w.webpushr.q=w.webpushr.q||[]).push(arguments)};var js, fjs = d.getElementsByTagName(s)[0];js = d.createElement(s); js.id = id;js.src = "https://cdn.webpushr.com/app.min.js";
+    fjs.parentNode.appendChild(js);}(window,document, 'script', 'webpushr-jssdk-alternative'));
+    webpushr('init','BJHNKjwHuTiZ2POvPEAZom8wwSnbuf9OSSW9zAK3fwOMaeVb776C4YJsfpN_Z689CCseB3Z-s_prePV3wM7n4L4','https://abutalhan29-beep.github.io/talhan-site/webpushr-sw.js','/talhan-site/');</script>
     <!-- end webpushr tracking code -->
 
     <script>
+      window.addEventListener("load", function() {
+        const btn = document.querySelector(".notify-btn");
+        const statusEl = document.getElementById("push-status");
+        if ("Notification" in window && Notification.permission === "granted") {
+          btn.style.background = "#0088cc";
+          btn.textContent = "✅ নোটিফিকেশন চালু আছে";
+          statusEl.textContent = "আপনার নোটিফিকেশন ইতিমধ্যেই চালু আছে!";
+        }
+      });
+
       function triggerWebpushrPrompt() {
         const btn = document.querySelector(".notify-btn");
         const statusEl = document.getElementById("push-status");
@@ -385,6 +397,7 @@
         }
         if (Notification.permission === "denied") {
           btn.style.background = "#dc3545";
+          btn.textContent = "❌ নোটিফিকেশন বন্ধ করা";
           statusEl.textContent = "⚠️ ব্রাউজার সেটিংস থেকে নোটিফিকেশন Block করা আছে, তা Allow করুন।";
           return;
         }
