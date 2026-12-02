@@ -407,15 +407,27 @@
   <!-- end webpushr tracking code -->
 
   <script>
-    window.addEventListener("load", function() {
+    function updateButtonState() {
       const btn = document.querySelector(".notify-btn");
       const statusEl = document.getElementById("push-status");
-      if ("Notification" in window && Notification.permission === "granted") {
+      if (!btn || !statusEl || !("Notification" in window)) return;
+
+      if (Notification.permission === "granted") {
         btn.style.background = "linear-gradient(90deg, #0088cc, #2979ff)";
         btn.textContent = "✅ নোটিফিকেশন চালু আছে";
         statusEl.textContent = "আপনার নোটিফিকেশন ইতিমধ্যেই চালু আছে!";
+      } else if (Notification.permission === "denied") {
+        btn.style.background = "linear-gradient(90deg, #dc3545, #ff4081)";
+        btn.textContent = "❌ নোটিফিকেশন বন্ধ করা";
+        statusEl.textContent = "⚠️ ব্রাউজার সেটিংস থেকে নোটিফিকেশন Block করা আছে, তা Allow করুন।";
+      } else {
+        btn.style.background = "linear-gradient(90deg, #00c853, #00bfa5, #00b4d8)";
+        btn.textContent = "🔔 নতুন অফারের নোটিফিকেশন চালু করুন";
+        statusEl.textContent = "";
       }
-    });
+    }
+
+    window.addEventListener("load", updateButtonState);
 
     function triggerWebpushrPrompt() {
       const btn = document.querySelector(".notify-btn");
@@ -426,15 +438,11 @@
         return;
       }
       if (Notification.permission === "granted") {
-        btn.style.background = "linear-gradient(90deg, #0088cc, #2979ff)";
-        btn.textContent = "✅ নোটিফিকেশন চালু আছে";
-        statusEl.textContent = "আপনার নোটিফিকেশন ইতিমধ্যেই চালু আছে!";
+        updateButtonState();
         return;
       }
       if (Notification.permission === "denied") {
-        btn.style.background = "linear-gradient(90deg, #dc3545, #ff4081)";
-        btn.textContent = "❌ নোটিফিকেশন বন্ধ করা";
-        statusEl.textContent = "⚠️ ব্রাউজার সেটিংস থেকে নোটিফিকেশন Block করা আছে, তা Allow করুন।";
+        updateButtonState();
         return;
       }
 
@@ -443,15 +451,13 @@
 
       Notification.requestPermission().then(function(permission) {
         if (permission === "granted") {
-          btn.style.background = "linear-gradient(90deg, #0088cc, #2979ff)";
-          btn.textContent = "✅ নোটিফিকেশন চালু হয়েছে";
+          updateButtonState();
           statusEl.textContent = "সফলভাবে অফার নোটিফিকেশন চালু হয়েছে!";
           if (typeof webpushr !== "undefined") {
             webpushr('showPrompt');
           }
         } else {
-          btn.style.background = "linear-gradient(90deg, #dc3545, #ff4081)";
-          btn.textContent = "❌ নোটিফিকেশন বন্ধ করা";
+          updateButtonState();
           statusEl.textContent = "আপনি Allow করেননি।";
         }
       });
