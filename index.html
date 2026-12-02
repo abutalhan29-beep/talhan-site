@@ -10,29 +10,39 @@
       OneSignalDeferred.push(async function(OneSignal) {
         await OneSignal.init({
           appId: "82101ece-78e4-4f05-84c1-1104f225dd24",
-          serviceWorkerParam: { scope: "/talhan-site/" },
           serviceWorkerPath: "/talhan-site/OneSignalSDKWorker.js",
           allowLocalhostAsSecureOrigin: true
         });
       });
 
-      async function enablePushNotifications() {
+      function enablePushNotifications() {
         const statusEl = document.getElementById("push-status");
-        try {
-          if (statusEl) statusEl.textContent = "অনুমতি চাওয়া হচ্ছে...";
-          window.OneSignalDeferred = window.OneSignalDeferred || [];
-          window.OneSignalDeferred.push(async function(OneSignal) {
-            await OneSignal.Notifications.requestPermission();
-            const isOptedIn = OneSignal.User.PushSubscription.optedIn;
-            if (statusEl) {
-              statusEl.textContent = isOptedIn
-                ? "✅ নোটিফিকেশন চালু হয়েছে!"
-                : "অনুমতি দেওয়া হয়নি বা ব্রাউজার থেকে ব্লক করা আছে।";
+        if (statusEl) statusEl.textContent = "অনুমতি চাওয়া হচ্ছে...";
+
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try {
+            if (!OneSignal.Notifications.permission) {
+              await OneSignal.Notifications.requestPermission();
             }
-          });
-        } catch (err) {
-          if (statusEl) statusEl.textContent = "সমস্যা হয়েছে, পেজ রিফ্রেশ করে আবার চেষ্টা করুন।";
-        }
+            if (!OneSignal.User.PushSubscription.optedIn) {
+              await OneSignal.User.PushSubscription.optIn();
+            }
+
+            setTimeout(() => {
+              const isOptedIn = OneSignal.User.PushSubscription.optedIn;
+              if (statusEl) {
+                statusEl.textContent = isOptedIn
+                  ? "✅ নোটিফিকেশন চালু হয়েছে!"
+                  : "ব্রাউজারে অনুমতি চেক করুন বা পেজ রিফ্রেশ করুন।";
+              }
+            }, 1000);
+          } catch (err) {
+            if (statusEl) {
+              statusEl.textContent = "সমস্যা হয়েছে: " + (err && err.message ? err.message : "আবার চেষ্টা করুন।");
+            }
+          }
+        });
       }
     </script>
     <style>  
