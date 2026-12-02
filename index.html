@@ -372,7 +372,7 @@
       function triggerWebpushrPrompt() {
         const btn = document.querySelector(".notify-btn");
         const statusEl = document.getElementById("push-status");
-        
+
         if (!("Notification" in window)) {
           statusEl.textContent = "এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না।";
           return;
@@ -388,28 +388,24 @@
           statusEl.textContent = "⚠️ ব্রাউজার সেটিংস থেকে নোটিফিকেশন Block করা আছে, তা Allow করুন।";
           return;
         }
-        if (typeof webpushr !== "undefined") {
-          btn.style.background = "#ff9800";
-          btn.textContent = "⏳ পপ-আপে Allow দিন...";
-          webpushr('showPrompt');
-          statusEl.textContent = "ওপরের পপ-আপে Allow দিন...";
-          
-          const checkPerm = setInterval(function() {
-            if (Notification.permission === "granted") {
-              btn.style.background = "#0088cc";
-              btn.textContent = "✅ নোটিফিকেশন চালু হয়েছে";
-              statusEl.textContent = "সফলভাবে অফার নোটিফিকেশন চালু হয়েছে!";
-              clearInterval(checkPerm);
-            } else if (Notification.permission === "denied") {
-              btn.style.background = "#dc3545";
-              btn.textContent = "❌ নোটিফিকেশন ব্লক করা";
-              statusEl.textContent = "আপনি নোটিফিকেশন ব্লক করেছেন।";
-              clearInterval(checkPerm);
+
+        btn.style.background = "#ff9800";
+        btn.textContent = "⏳ পপ-আপে Allow দিন...";
+
+        Notification.requestPermission().then(function(permission) {
+          if (permission === "granted") {
+            btn.style.background = "#0088cc";
+            btn.textContent = "✅ নোটিফিকেশন চালু হয়েছে";
+            statusEl.textContent = "সফলভাবে অফার নোটিফিকেশন চালু হয়েছে!";
+            if (typeof webpushr !== "undefined") {
+              webpushr('showPrompt');
             }
-          }, 1000);
-        } else {
-          statusEl.textContent = "সিস্টেম লোড হচ্ছে, ২ সেকেন্ড পর আবার চাপুন।";
-        }
+          } else {
+            btn.style.background = "#dc3545";
+            btn.textContent = "❌ নোটিফিকেশন বন্ধ করা";
+            statusEl.textContent = "আপনি Allow করেননি।";
+          }
+        });
       }
     </script>
 </body>  
