@@ -1,73 +1,170 @@
-<!DOCTYPE html>  
-<html lang="bn">  
-<head>  
-    <meta charset="UTF-8">  
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">  
-    <title>তালহান টেক হাব - স্মার্ট গ্যাজেট স্টোর</title>  
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d0d0d">
+    <title>তালহান টেক হাব - স্মার্ট গ্যাজেট স্টোর</title>
+
+    <!-- OneSignal Web SDK v16 -->
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+
     <script>
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-      OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.init({
-          appId: "82101ece-78e4-4f05-84c1-1104f225dd24",
-          serviceWorkerParam: { scope: "/talhan-site/" },
-          serviceWorkerPath: "/talhan-site/OneSignalSDK.sw.js",
-          allowLocalhostAsSecureOrigin: true
-        });
-      });
-
-      function enablePushNotifications() {
-        const statusEl = document.getElementById("push-status");
-        if (statusEl) statusEl.textContent = "অনুমতি চাওয়া হচ্ছে...";
-
         window.OneSignalDeferred = window.OneSignalDeferred || [];
-        window.OneSignalDeferred.push(async function(OneSignal) {
-          try {
-            if (!OneSignal.Notifications.permission) {
-              await OneSignal.Notifications.requestPermission();
+
+        let oneSignalReady = false;
+        let oneSignalError = null;
+
+        // OneSignal চালু করা
+        window.OneSignalDeferred.push(async function (OneSignal) {
+            try {
+                await OneSignal.init({
+                    appId: "82101ece-78e4-4f05-84c1-1104f225dd24",
+                    serviceWorkerPath: "/talhan-site/OneSignalSDK.sw.js",
+                    serviceWorkerParam: {
+                        scope: "/talhan-site/"
+                    }
+                });
+
+                oneSignalReady = true;
+                console.log("OneSignal successfully initialized.");
+
+            } catch (error) {
+                oneSignalError = error;
+                console.error("OneSignal initialization error:", error);
             }
-            if (!OneSignal.User.PushSubscription.optedIn) {
-              await OneSignal.User.PushSubscription.optIn();
+        });
+
+        // নোটিফিকেশন চালু করার বাটন
+        async function enablePushNotifications() {
+            const statusEl = document.getElementById("push-status");
+            const button = document.querySelector(".notify-btn");
+
+            function showStatus(message) {
+                if (statusEl) {
+                    statusEl.textContent = message;
+                }
             }
 
-            setTimeout(() => {
-              const isOptedIn = Boolean(OneSignal.User.PushSubscription.optedIn);
-              if (statusEl) {
-                statusEl.textContent = isOptedIn
-                  ? "✅ নোটিফিকেশন চালু হয়েছে!"
-                  : "ব্রাউজারে অনুমতি চেক করুন বা পেজ রিফ্রেশ করুন।";
-              }
-            }, 1500);
-          } catch (err) {
-            if (statusEl) {
-              statusEl.textContent = "সমস্যা হয়েছে: " + (err && err.message ? err.message : "আবার চেষ্টা করুন।");
+            if (button) {
+                button.disabled = true;
             }
-          }
-        });
-      }
+
+            showStatus("OneSignal সংযোগ পরীক্ষা করা হচ্ছে...");
+
+            try {
+                // SDK প্রস্তুত না হলে অপেক্ষা
+                if (!oneSignalReady) {
+                    if (oneSignalError) {
+                        throw oneSignalError;
+                    }
+
+                    showStatus("OneSignal লোড হচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।");
+                    return;
+                }
+
+                // ব্রাউজারে Push Notification সমর্থন আছে কি না
+                if (!("Notification" in window)) {
+                    showStatus("এই ব্রাউজারে Push Notification সমর্থিত নয়।");
+                    return;
+                }
+
+                const OneSignal = window.OneSignal;
+
+                // আগে থেকেই অনুমতি বন্ধ থাকলে
+                if (Notification.permission === "denied") {
+                    showStatus("ব্রাউজারের Site Settings থেকে Notification অনুমতি চালু করুন।");
+                    return;
+                }
+
+                // ব্যবহারকারীর অনুমতি চাওয়া
+                if (Notification.permission !== "granted") {
+                    await OneSignal.Notifications.requestPermission();
+                }
+
+                if (Notification.permission !== "granted") {
+                    showStatus("নোটিফিকেশনের অনুমতি পাওয়া যায়নি।");
+                    return;
+                }
+
+                showStatus("নোটিফিকেশন সাবস্ক্রিপশন তৈরি হচ্ছে...");
+
+                // Push Subscription চালু করা
+                await OneSignal.User.PushSubscription.optIn();
+
+                // Subscription তৈরি হয়েছে কি না পরীক্ষা
+                let subscribed = false;
+
+                for (let i = 0; i < 30; i++) {
+                    const subscription = OneSignal.User.PushSubscription;
+
+                    if (subscription.id && subscription.optedIn) {
+                        subscribed = true;
+                        break;
+                    }
+
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+
+                if (subscribed) {
+                    showStatus("✅ নোটিফিকেশন সাবস্ক্রিপশন সফল হয়েছে!");
+                    console.log(
+                        "Subscription ID:",
+                        OneSignal.User.PushSubscription.id
+                    );
+                } else {
+                    showStatus("সাবস্ক্রিপশন নিশ্চিত হয়নি। আবার চেষ্টা করুন।");
+                    console.log(
+                        "Subscription status:",
+                        OneSignal.User.PushSubscription
+                    );
+                }
+
+            } catch (error) {
+                console.error("Push Notification Error:", error);
+
+                showStatus(
+                    "সমস্যা হয়েছে: " +
+                    (error.message || "আবার চেষ্টা করুন।")
+                );
+
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                }
+            }
+        }
     </script>
-    <style>  
-        body {  
-            font-family: 'Segoe UI', sans-serif;  
-            background-color: #0d0d0d;  
-            color: #ffffff;  
-            text-align: center;  
-            padding: 20px;  
-            margin: 0;  
-        }  
-        .container {  
-            max-width: 500px;  
-            margin: auto;  
-            background: #1a1a1a;  
-            padding: 30px 20px;  
-            border-radius: 20px;  
-            border: 1px solid #333;  
-        }  
-        h1 {  
-            color: #00d4ff;  
-            margin-top: 0;  
-            margin-bottom: 10px;  
-        }  
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #0d0d0d;
+            color: #ffffff;
+            text-align: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+            background: #1a1a1a;
+            padding: 30px 20px;
+            border-radius: 20px;
+            border: 1px solid #333;
+        }
+
+        h1 {
+            color: #00d4ff;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
         .notify-btn {
             background: #28a745;
             color: #ffffff;
@@ -79,39 +176,50 @@
             cursor: pointer;
             margin-top: 10px;
         }
+
         .notify-btn:hover {
             background: #218838;
         }
+
+        .notify-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
         #push-status {
             color: #00d4ff;
             font-size: 13px;
             margin-top: 8px;
             min-height: 18px;
+            line-height: 1.5;
         }
-        .buy-button {  
-            display: block;  
-            background: #00d4ff;  
-            color: #000000;  
-            text-decoration: none;  
-            padding: 14px 20px;  
-            border-radius: 50px;  
-            font-weight: bold;  
-            width: 100%;  
-            box-sizing: border-box;  
-            font-size: 16px;  
-            cursor: pointer;  
-            margin-top: 15px;  
-        }  
-        .buy-button:hover {  
-            background: #00aacc;  
-        }  
-        .gadget-card {  
-            background: #252525;  
-            padding: 20px;  
-            border-radius: 15px;  
-            margin-bottom: 20px;  
-            border: 1px solid #444;  
-        }  
+
+        .buy-button {
+            display: block;
+            background: #00d4ff;
+            color: #000000;
+            text-decoration: none;
+            padding: 14px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            width: 100%;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        .buy-button:hover {
+            background: #00aacc;
+        }
+
+        .gadget-card {
+            background: #252525;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #444;
+        }
+
         .product-img {
             width: 100%;
             max-height: 230px;
@@ -120,289 +228,434 @@
             border-radius: 12px;
             margin-bottom: 15px;
             padding: 10px;
-            box-sizing: border-box;
         }
-        .gadget-card h3 {  
-            color: #ffffff;  
-            margin-top: 0;  
-            margin-bottom: 10px;  
-        }  
-        .gadget-card p {  
-            color: #cccccc;  
-            font-size: 14px;  
-            line-height: 1.5;  
-            margin: 0;  
-        }  
-        .footer {  
-            margin-top: 30px;  
-            color: #777777;  
-            font-size: 14px;  
-        }  
-    </style>  
-</head>  
-<body>  
-    <div class="container">  
-        <h1>তালহান টেক হাব 🚀</h1>  
-        <p style="color: #cccccc; font-size: 15px; margin-top: 0;">ভাইরাল ও স্মার্ট গ্যাজেটের বিশ্বস্ত ঠিকানা</p>  
-        <button type="button" class="notify-btn" onclick="enablePushNotifications()">🔔 নতুন অফারের নোটিফিকেশন চালু করুন</button>
-        <div id="push-status"></div>
 
-        <hr style="border: 1px solid #333; margin: 25px 0;">  
-        <h2 style="color: #00d4ff; margin-bottom: 20px;">🔥 সেরা স্মার্ট গ্যাজেট কালেকশন</h2>  
+        .gadget-card h3 {
+            color: #ffffff;
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
 
-        <!-- গ্যাজেট ১ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/41mELV4fgVL._SL1024_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ১">
-            <h3>1. CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার অ্যাডাপ্টার (Type-C)</h3>  
-            <p>যেকোনো সাধারণ Type-C স্মার্টফোনের কভারের ভেতরে লাগিয়ে সহজেই ওয়্যারলেস চার্জিং সুবিধা উপভোগ করুন।</p>  
-            <a class="buy-button" href="https://link.amazon/B04saGFQS" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        .gadget-card p {
+            color: #cccccc;
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 0;
+        }
 
-        <!-- গ্যাজেট ২ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/71gBiFRDseL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ২">
-            <h3>2. SwanScout 3-in-1 ফোল্ডেবল ওয়্যারলেস চার্জিং স্টেশন (Model 703A)</h3>  
-            <p>স্মার্টফোন, স্মার্টওয়াচ ও ইয়ারবাড একসাথে চার্জ করার ফোল্ডিং স্ট্যান্ড—ডিজিটাল ঘড়ির ডিসপ্লেসহ।</p>  
-            <a class="buy-button" href="https://link.amazon/B0311i8eu" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        .footer {
+            margin-top: 30px;
+            color: #777777;
+            font-size: 14px;
+        }
+    </style>
+</head>
 
-        <!-- গ্যাজেট ৩ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/61BuF9kHvwL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ৩">
-            <h3>3. Noise Qi2 সার্টিফায়েড MagSafe ওয়্যারলেস পাওয়ার ব্যাংক (10000mAh)</h3>  
-            <p>15W ফাস্ট ওয়্যারলেস ও 20W ওয়্যার্ড চার্জিং, শক্তিশালী ম্যাগনেটিক গ্রিপ এবং বিল্ট-ইন স্ট্যান্ডসহ (Android ও iPhone সাপোর্টেড)।</p>  
-            <a class="buy-button" href="https://link.amazon/B0ioImhVF" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+<body>
 
-        <!-- গ্যাজেট ৪ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/71ieHg-O9DL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ৪">
-            <h3>4. DailyObjects Loop Qi2 ম্যাগনেটিক ওয়্যারলেস পাওয়ার ব্যাংক (10000mAh)</h3>  
-            <p>প্রিমিয়াম অ্যালুমিনিয়াম ডিজাইন ও বিল্ট-ইন স্ট্যান্ডসহ পকেট সাইজ ফাস্ট ওয়্যারলেস পাওয়ার ব্যাংক।</p>  
-            <a class="buy-button" href="https://link.amazon/B05KEwMrp" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+<div class="container">
 
-        <!-- গ্যাজেট ৫ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/71jTjU5iwgL._AC_AIweblab1392912,T3_FMavif_SF1044,1044_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ৫">
-            <h3>5. MOBILIFE ম্যাগনেটিক সেমিকন্ডাক্টর ফোন কুলার</h3>  
-            <p>গেমিং ও ভিডিও রেকর্ডিংয়ের সময় ফোনকে কয়েক সেকেন্ডেই বরফের মতো ঠান্ডা রাখে (RGB লাইট ও LCD ডিসপ্লেসহ)।</p>  
-            <a class="buy-button" href="https://link.amazon/B0cU3lS5H" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <h1>তালহান টেক হাব 🚀</h1>
 
-        <!-- গ্যাজেট ৬ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/71ieHg-O9DL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ৬">
-            <h3>6. DailyObjects Loop Qi2 ম্যাগনেটিক ওয়্যারলেস পাওয়ার ব্যাংক (10000mAh)</h3>  
-            <p>প্রিমিয়াম অ্যালুমিনিয়াম ডিজাইন ও বিল্ট-ইন স্ট্যান্ডসহ পকেট সাইজ ফাস্ট ওয়্যারলেস পাওয়ার ব্যাংক।</p>  
-            <a class="buy-button" href="https://link.amazon/B011zbUvj" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <p style="color:#cccccc; font-size:15px; margin-top:0;">
+        ভাইরাল ও স্মার্ট গ্যাজেটের বিশ্বস্ত ঠিকানা
+    </p>
 
-        <!-- গ্যাজেট ৭ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/61HkPvUDosL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ৭">
-            <h3>7. Kratos N7 ব্লুটুথ নেকব্যান্ড ওয়্যারলেস ইয়ারফোন (Blue)</h3>  
-            <p>৩৫ ঘণ্টা প্লেটাইম, ডিপ বেস, HD কলিং এবং Type-C ফাস্ট চার্জিং সুবিধাসহ হালকা ডিজাইনের নেকব্যান্ড।</p>  
-            <a class="buy-button" href="https://link.amazon/B07N1s7tU" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <button
+        type="button"
+        class="notify-btn"
+        onclick="enablePushNotifications()">
+        🔔 নতুন অফারের নোটিফিকেশন চালু করুন
+    </button>
 
-        <!-- গ্যাজেট ৮ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51oyBaXOGbL._SL1200_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ৮">
-            <h3>8. pTron Studio Pro ওয়্যারলেস ওভার-ইয়ার হেডফোন (Cream)</h3>  
-            <p>৬৫ ঘণ্টা প্লেটাইম, AI-ENC ক্লিয়ার কলিং, ডুয়াল ডিভাইস পেয়ারিং ও গেমিং মোডসহ প্রিমিয়াম হেডফোন।</p>  
-            <a class="buy-button" href="https://link.amazon/B09iI2isX" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <div id="push-status" aria-live="polite"></div>
 
-        <!-- গ্যাজেট ৯ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/51oyBaXOGbL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ৯">
-            <h3>9. pTron Studio Pro ওয়্যারলেস ওভার-ইয়ার হেডফোন (Cream)</h3>  
-            <p>৬৫ ঘণ্টা প্লেটাইম, AI-ENC ক্লিয়ার কলিং, ডুয়াল ডিভাইস পেয়ারিং ও গেমিং মোডসহ প্রিমিয়াম হেডফোন।</p>  
-            <a class="buy-button" href="https://link.amazon/B0cRC4jdA" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <hr style="border:1px solid #333; margin:25px 0;">
 
-        <!-- গ্যাজেট ১০ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51hxI6ZoyxL._SL1500_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ১০">
-            <h3>10. ব্লুটুথ ওয়্যারলেস নেকব্যান্ড ইয়ারফোন (Black)</h3>  
-            <p>দীর্ঘ ব্যাটারি ব্যাকআপ, ডিপ বেস সাউন্ড এবং ম্যাগনেটিক ইয়ারবাডসসহ হালকা ও আরামদায়ক স্পোর্টস নেকব্যান্ড।</p>  
-            <a class="buy-button" href="https://link.amazon/B0fJTMNIS" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <h2 style="color:#00d4ff; margin-bottom:20px;">
+        🔥 সেরা স্মার্ট গ্যাজেট কালেকশন
+    </h2>
 
-        <!-- গ্যাজেট ১১ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/61Xizdp9WBL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ১১">
-            <h3>11. Kratos N4 ব্লুটুথ নেকব্যান্ড ওয়্যারলেস ইয়ারফোন (Grey & Green)</h3>  
-            <p>৩০ ঘণ্টা প্লেটাইম, স্টেরিও সাউন্ড, ভয়েস অ্যাসিস্ট্যান্ট ও Type-C ফাস্ট চার্জিংসহ স্টাইলিশ নেকব্যান্ড।</p>  
-            <a class="buy-button" href="https://link.amazon/B09j1kc9l" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <!-- গ্যাজেট ১ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/41mELV4fgVL._SL1024_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১">
 
-        <!-- গ্যাজেট ১২ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61IgAVQe1yL._SL1500_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ১২">
-            <h3>12. Kratos TW02 ওয়্যারলেস ব্লুটুথ ইয়ারবাডস (60H প্লেটাইম)</h3>  
-            <p>৬০ ঘণ্টা ব্যাটারি ব্যাকআপ, ব্লুটুথ ৫.৩, নয়েজ আইসোলেশন ও IPX5 ওয়াটার রেজিস্ট্যান্ট স্মার্ট ইয়ারবাডস।</p>  
-            <a class="buy-button" href="https://link.amazon/B0dmXA0sk" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <h3>1. CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার অ্যাডাপ্টার (Type-C)</h3>
+        <p>যেকোনো সাধারণ Type-C স্মার্টফোনের কভারের ভেতরে লাগিয়ে সহজেই ওয়্যারলেস চার্জিং সুবিধা উপভোগ করুন।</p>
 
-        <!-- গ্যাজেট ১৩ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/616TX1e8GOL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ১৩">
-            <h3>13. প্রিমিয়াম TWS ওয়্যারলেস ব্লুটুথ ইয়ারবাডস (Brown)</h3>  
-            <p>স্টাইলিশ চার্জিং কেস, টাচ কন্ট্রোল, ক্রিস্টাল ক্লিয়ার সাউন্ড এবং ফাস্ট পেয়ারিং সুবিধাসহ স্মার্ট ইয়ারবাডস।</p>  
-            <a class="buy-button" href="https://link.amazon/B05FAjWN2" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <a class="buy-button" href="https://link.amazon/B04saGFQS" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
 
-        <!-- গ্যাজেট ১৪ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/61vrHJh51VL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ১৪">
-            <h3>14. Type-C মেটাল ওয়্যার্ড ইন-ইয়ার ইয়ারফোন (Red & Black)</h3>  
-            <p>ডাইরেক্ট Type-C পোর্ট সাপোর্ট, বিল্ট-ইন HD মাইক্রোফোন ও হেভি বেস সাউন্ডসহ টেকসই ব্রেইডেড কেবল ইয়ারফোন।</p>  
-            <a class="buy-button" href="https://link.amazon/B0dQx4d3N" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <!-- গ্যাজেট ২ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/71gBiFRDseL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ২">
 
-        <!-- গ্যাজেট ১৫ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61cOv7iqzrL._SL1500_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ১৫">
-            <h3>15. 3.5mm ওয়্যার্ড স্টেরিও ইয়ারফোন উইথ মাইক (Pink)</h3>  
-            <p>হালকা ও আরামদায়ক ডিজাইন, ইন-লাইন কল কন্ট্রোল বাটন ও ক্লিয়ার অডিও কোয়ালিটির স্টাইলিশ ইয়ারফোন।</p>  
-            <a class="buy-button" href="https://link.amazon/B07jAIww2" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <h3>2. SwanScout 3-in-1 ফোল্ডেবল ওয়্যারলেস চার্জিং স্টেশন (Model 703A)</h3>
+        <p>স্মার্টফোন, স্মার্টওয়াচ ও ইয়ারবাড একসাথে চার্জ করার ফোল্ডিং স্ট্যান্ড—ডিজিটাল ঘড়ির ডিসপ্লেসহ।</p>
 
-        <!-- গ্যাজেট ১৬ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/71FOYY9xfHL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ১৬">
-            <h3>16. আল্ট্রা সিরিজ ব্লুটুথ কলিং স্মার্টওয়াচ (Orange Strap)</h3>  
-            <p>বড় HD ডিসপ্লে, ব্লুটুথ কলিং, স্পোর্টস মোড, হার্ট রেট মনিটর ও স্টাইলিশ অরেঞ্জ ওশান স্ট্র্যাপসহ স্মার্টওয়াচ।</p>  
-            <a class="buy-button" href="https://link.amazon/B02QnnBuS" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <a class="buy-button" href="https://link.amazon/B0311i8eu" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
 
-        <!-- গ্যাজেট ১৭ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61BR83fO1zL._SL1080_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ১৭">
-            <h3>17. রাউন্ড ডায়াল AMOLED ব্লুটুথ কলিং স্মার্টওয়াচ</h3>  
-            <p>প্রিমিয়াম মেটাল ফ্রেম, অ্যামোলেড ডিসপ্লে, ১০০+ ওয়াচ ফেস ও হেলথ ট্র্যাকিং ফিচারযুক্ত ক্লাসিক স্মার্টওয়াচ।</p>  
-            <a class="buy-button" href="https://link.amazon/B043RFrCd" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <!-- গ্যাজেট ৩ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/61BuF9kHvwL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ৩">
 
-        <!-- গ্যাজেট ১৮ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/61gBi0ycByL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ১৮">
-            <h3>18. বিল্ট-ইন কেবল ফাস্ট চার্জিং পাওয়ার ব্যাংক (Black)</h3>  
-            <p>আলাদা তার বহন করার ঝামেলা নেই—সাথেই বিল্ট-ইন চার্জিং কেবল ও হাই-স্পিড আউটপুটসহ কমপ্যাক্ট পাওয়ার ব্যাংক।</p>  
-            <a class="buy-button" href="https://link.amazon/B0eYwt4QV" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <h3>3. Noise Qi2 সার্টিফায়েড MagSafe ওয়্যারলেস পাওয়ার ব্যাংক (10000mAh)</h3>
+        <p>15W ফাস্ট ওয়্যারলেস ও 20W ওয়্যার্ড চার্জিং, শক্তিশালী ম্যাগনেটিক গ্রিপ এবং বিল্ট-ইন স্ট্যান্ডসহ (Android ও iPhone সাপোর্টেড)।</p>
 
-        <!-- গ্যাজেট ১৯ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/61uM1LCQgiL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ১৯">
-            <h3>19. MagSafe ম্যাগনেটিক ওয়্যারলেস পাওয়ার ব্যাংক ও ফোন স্ট্যান্ড</h3>  
-            <p>ফোনের পেছনে শক্তিশালী ম্যাগনেটে আটকে রেখে তার ছাড়াই ফাস্ট চার্জিং ও ভাঁজ করা স্ট্যান্ডে ভিডিও দেখার সুবিধা।</p>  
-            <a class="buy-button" href="https://link.amazon/B0622RstT" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <a class="buy-button" href="https://link.amazon/B0ioImhVF" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
 
-        <!-- গ্যাজেট ২০ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/616WyT8IHmL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ২০">
-            <h3>20. হাই-ক্যাপাসিটি ফাস্ট চার্জিং পাওয়ার ব্যাংক (LED ডিসপ্লেসহ)</h3>  
-            <p>ডিজিটাল ব্যাটারি পার্সেন্টেজ ডিসপ্লে ও একাধিক ডিভাইস একসাথে ফাস্ট চার্জ করার শক্তিশালী পাওয়ার ব্যাংক।</p>  
-            <a class="buy-button" href="https://link.amazon/B0csVPZab" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <!-- গ্যাজেট ৪ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/71ieHg-O9DL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ৪">
 
-        <!-- গ্যাজেট ২১ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/I/71LIM+NCyLL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock" onerror="this.style.display='none'" alt="গ্যাজেট ২১">
-            <h3>21. পোর্টেবল রিচার্জেবল মিনি ডেস্ক ফ্যান (Black)</h3>  
-            <p>৩টি স্পিড মোড, ১৮০ ডিগ্রি অ্যাডজাস্টেবল স্ট্যান্ড ও USB রিচার্জেবল ব্যাটারিসহ শক্তিশালী মিনি টেবিল ফ্যান।</p>  
-            <a class="buy-button" href="https://link.amazon/B05ra2Ctx" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <h3>4. DailyObjects Loop Qi2 ম্যাগনেটিক ওয়্যারলেস পাওয়ার ব্যাংক (10000mAh)</h3>
+        <p>প্রিমিয়াম অ্যালুমিনিয়াম ডিজাইন ও বিল্ট-ইন স্ট্যান্ডসহ পকেট সাইজ ফাস্ট ওয়্যারলেস পাওয়ার ব্যাংক।</p>
 
-        <!-- গ্যাজেট ২২ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/71+sWihNJpL._SL1500_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ২২">
-            <h3>22. পোর্টেবল রিচার্জেবল মিনি টেবিল ফ্যান (Green)</h3>  
-            <p>অফিস ডেস্ক, পড়ার টেবিল ও ভ্রমণের জন্য দারুণ—কম শব্দে ঠান্ডা বাতাস দেয় এমন রিচার্জেবল মিনি ফ্যান।</p>  
-            <a class="buy-button" href="https://link.amazon/B0bP78MCb" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <a class="buy-button" href="https://link.amazon/B05KEwMrp" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
 
-        <!-- গ্যাজেট ২৩ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51vMo-pHZ5L._SL1500_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ২৩">
-            <h3>23. 2.4GHz রিচার্জেবল ওয়্যারলেস মাউস (RGB লাইটসহ)</h3>  
-            <p>সাইলেন্ট ক্লিক বাটন, স্লিম ডিজাইন, RGB লাইট ইফেক্ট ও USB রিসিভারসহ ল্যাপটপ ও পিসির স্মার্ট মাউস।</p>  
-            <a class="buy-button" href="https://link.amazon/B0153RWZ4" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+    <!-- গ্যাজেট ৫ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/71jTjU5iwgL._AC_AIweblab1392912,T3_FMavif_SF1044,1044_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ৫">
 
-        <!-- গ্যাজেট ২৪ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61Yh2cxT1KL._SL1500_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ২৪">
-            <h3>24. হাই-স্পিড USB 3.0 থেকে Type-C OTG অ্যাডাপ্টার (2-Pack)</h3>  
-            <p>মোবাইলে পেনড্রাইভ, মাউস, কিবোর্ড ও ফাস্ট ডেটা ট্রান্সফারের জন্য টেকসই অ্যালুমিনিয়াম OTG কনভার্টার।</p>  
-            <a class="buy-button" href="https://link.amazon/B039qPteZ" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <h3>5. MOBILIFE ম্যাগনেটিক সেমিকন্ডাক্টর ফোন কুলার</h3>
+        <p>গেমিং ও ভিডিও রেকর্ডিংয়ের সময় ফোনকে ঠান্ডা রাখতে সাহায্য করে (RGB লাইট ও LCD ডিসপ্লেসহ)।</p>
 
-        <!-- গ্যাজেট ২৫ -->  
-        <div class="gadget-card">  
-            <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/71wy3KhH0hL._SL1500_.jpg" onerror="this.style.display='none'" alt="গ্যাজেট ২৫">
-            <h3>25. ব্রেইডেড কেবল USB থেকে Type-C OTG অ্যাডাপ্টার</h3>  
-            <p>ফ্লেক্সিবল নাইলন ব্রেইডেড কেবল ও হাই-স্পিড ডেটা ট্রান্সফার সুবিধাসহ মজবুত Type-C OTG অ্যাডাপ্টার।</p>  
-            <a class="buy-button" href="https://link.amazon/B09QCVJ4Z" target="_blank" rel="noopener noreferrer">  
-                Amazon-এ দাম দেখুন / কিনুন  
-            </a>  
-        </div>  
+        <a class="buy-button" href="https://link.amazon/B0cU3lS5H" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
 
-        <div class="footer">  
-            <p>তালহান১২৩ প্রোডাকশন</p>  
-        </div>  
-    </div>  
-</body>  
+    <!-- গ্যাজেট ৬ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/71ieHg-O9DL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ৬">
+
+        <h3>6. DailyObjects Loop Qi2 ম্যাগনেটিক ওয়্যারলেস পাওয়ার ব্যাংক (10000mAh)</h3>
+        <p>প্রিমিয়াম অ্যালুমিনিয়াম ডিজাইন ও বিল্ট-ইন স্ট্যান্ডসহ পকেট সাইজ ফাস্ট ওয়্যারলেস পাওয়ার ব্যাংক।</p>
+
+        <a class="buy-button" href="https://link.amazon/B011zbUvj" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ৭ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/61HkPvUDosL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ৭">
+
+        <h3>7. Kratos N7 ব্লুটুথ নেকব্যান্ড ওয়্যারলেস ইয়ারফোন (Blue)</h3>
+        <p>৩৫ ঘণ্টা প্লেটাইম, ডিপ বেস, HD কলিং এবং Type-C ফাস্ট চার্জিং সুবিধাসহ হালকা ডিজাইনের নেকব্যান্ড।</p>
+
+        <a class="buy-button" href="https://link.amazon/B07N1s7tU" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ৮ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51oyBaXOGbL._SL1200_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ৮">
+
+        <h3>8. pTron Studio Pro ওয়্যারলেস ওভার-ইয়ার হেডফোন (Cream)</h3>
+        <p>৬৫ ঘণ্টা প্লেটাইম, AI-ENC ক্লিয়ার কলিং, ডুয়াল ডিভাইস পেয়ারিং ও গেমিং মোডসহ প্রিমিয়াম হেডফোন।</p>
+
+        <a class="buy-button" href="https://link.amazon/B09iI2isX" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ৯ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/51oyBaXOGbL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ৯">
+
+        <h3>9. pTron Studio Pro ওয়্যারলেস ওভার-ইয়ার হেডফোন (Cream)</h3>
+        <p>৬৫ ঘণ্টা প্লেটাইম, AI-ENC ক্লিয়ার কলিং, ডুয়াল ডিভাইস পেয়ারিং ও গেমিং মোডসহ প্রিমিয়াম হেডফোন।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0cRC4jdA" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১০ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51hxI6ZoyxL._SL1500_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১০">
+
+        <h3>10. ব্লুটুথ ওয়্যারলেস নেকব্যান্ড ইয়ারফোন (Black)</h3>
+        <p>দীর্ঘ ব্যাটারি ব্যাকআপ, ডিপ বেস সাউন্ড এবং ম্যাগনেটিক ইয়ারবাডসসহ হালকা ও আরামদায়ক স্পোর্টস নেকব্যান্ড।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0fJTMNIS" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১১ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/61Xizdp9WBL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১১">
+
+        <h3>11. Kratos N4 ব্লুটুথ নেকব্যান্ড ওয়্যারলেস ইয়ারফোন (Grey & Green)</h3>
+        <p>৩০ ঘণ্টা প্লেটাইম, স্টেরিও সাউন্ড, ভয়েস অ্যাসিস্ট্যান্ট ও Type-C ফাস্ট চার্জিংসহ স্টাইলিশ নেকব্যান্ড।</p>
+
+        <a class="buy-button" href="https://link.amazon/B09j1kc9l" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১২ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61IgAVQe1yL._SL1500_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১২">
+
+        <h3>12. Kratos TW02 ওয়্যারলেস ব্লুটুথ ইয়ারবাডস (60H প্লেটাইম)</h3>
+        <p>৬০ ঘণ্টা ব্যাটারি ব্যাকআপ, ব্লুটুথ ৫.৩, নয়েজ আইসোলেশন ও IPX5 ওয়াটার রেজিস্ট্যান্ট স্মার্ট ইয়ারবাডস।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0dmXA0sk" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১৩ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/616TX1e8GOL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১৩">
+
+        <h3>13. প্রিমিয়াম TWS ওয়্যারলেস ব্লুটুথ ইয়ারবাডস (Brown)</h3>
+        <p>স্টাইলিশ চার্জিং কেস, টাচ কন্ট্রোল, ক্রিস্টাল ক্লিয়ার সাউন্ড এবং ফাস্ট পেয়ারিং সুবিধাসহ স্মার্ট ইয়ারবাডস।</p>
+
+        <a class="buy-button" href="https://link.amazon/B05FAjWN2" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১৪ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/61vrHJh51VL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১৪">
+
+        <h3>14. Type-C মেটাল ওয়্যার্ড ইন-ইয়ার ইয়ারফোন (Red & Black)</h3>
+        <p>ডাইরেক্ট Type-C পোর্ট সাপোর্ট, বিল্ট-ইন HD মাইক্রোফোন ও হেভি বেস সাউন্ডসহ টেকসই ব্রেইডেড কেবল ইয়ারফোন।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0dQx4d3N" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১৫ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61cOv7iqzrL._SL1500_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১৫">
+
+        <h3>15. 3.5mm ওয়্যার্ড স্টেরিও ইয়ারফোন উইথ মাইক (Pink)</h3>
+        <p>হালকা ও আরামদায়ক ডিজাইন, ইন-লাইন কল কন্ট্রোল বাটন ও ক্লিয়ার অডিও কোয়ালিটির স্টাইলিশ ইয়ারফোন।</p>
+
+        <a class="buy-button" href="https://link.amazon/B07jAIww2" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১৬ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/71FOYY9xfHL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১৬">
+
+        <h3>16. আল্ট্রা সিরিজ ব্লুটুথ কলিং স্মার্টওয়াচ (Orange Strap)</h3>
+        <p>বড় HD ডিসপ্লে, ব্লুটুথ কলিং, স্পোর্টস মোড, হার্ট রেট মনিটর ও স্টাইলিশ অরেঞ্জ ওশান স্ট্র্যাপসহ স্মার্টওয়াচ।</p>
+
+        <a class="buy-button" href="https://link.amazon/B02QnnBuS" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১৭ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61BR83fO1zL._SL1080_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১৭">
+
+        <h3>17. রাউন্ড ডায়াল AMOLED ব্লুটুথ কলিং স্মার্টওয়াচ</h3>
+        <p>প্রিমিয়াম মেটাল ফ্রেম, অ্যামোলেড ডিসপ্লে, ১০০+ ওয়াচ ফেস ও হেলথ ট্র্যাকিং ফিচারযুক্ত ক্লাসিক স্মার্টওয়াচ।</p>
+
+        <a class="buy-button" href="https://link.amazon/B043RFrCd" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১৮ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/61gBi0ycByL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১৮">
+
+        <h3>18. বিল্ট-ইন কেবল ফাস্ট চার্জিং পাওয়ার ব্যাংক (Black)</h3>
+        <p>আলাদা তার বহন করার ঝামেলা নেই—সাথেই বিল্ট-ইন চার্জিং কেবল ও হাই-স্পিড আউটপুটসহ কমপ্যাক্ট পাওয়ার ব্যাংক।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0eYwt4QV" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ১৯ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/61uM1LCQgiL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ১৯">
+
+        <h3>19. MagSafe ম্যাগনেটিক ওয়্যারলেস পাওয়ার ব্যাংক ও ফোন স্ট্যান্ড</h3>
+        <p>ফোনের পেছনে শক্তিশালী ম্যাগনেটে আটকে রেখে তার ছাড়াই ফাস্ট চার্জিং ও ভাঁজ করা স্ট্যান্ডে ভিডিও দেখার সুবিধা।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0622RstT" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ২০ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/616WyT8IHmL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ২০">
+
+        <h3>20. হাই-ক্যাপাসিটি ফাস্ট চার্জিং পাওয়ার ব্যাংক (LED ডিসপ্লেসহ)</h3>
+        <p>ডিজিটাল ব্যাটারি পার্সেন্টেজ ডিসপ্লে ও একাধিক ডিভাইস একসাথে ফাস্ট চার্জ করার শক্তিশালী পাওয়ার ব্যাংক।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0csVPZab" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ২১ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/I/71LIM+NCyLL._AC_AIweblab1392912,T3_FMavif_SF1358,1358_PQ60_.jpg?aicid=detailPage-mediaBlock"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ২১">
+
+        <h3>21. পোর্টেবল রিচার্জেবল মিনি ডেস্ক ফ্যান (Black)</h3>
+        <p>৩টি স্পিড মোড, ১৮০ ডিগ্রি অ্যাডজাস্টেবল স্ট্যান্ড ও USB রিচার্জেবল ব্যাটারিসহ শক্তিশালী মিনি টেবিল ফ্যান।</p>
+
+        <a class="buy-button" href="https://link.amazon/B05ra2Ctx" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ২২ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/71+sWihNJpL._SL1500_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ২২">
+
+        <h3>22. পোর্টেবল রিচার্জেবল মিনি টেবিল ফ্যান (Green)</h3>
+        <p>অফিস ডেস্ক, পড়ার টেবিল ও ভ্রমণের জন্য দারুণ—কম শব্দে ঠান্ডা বাতাস দেয় এমন রিচার্জেবল মিনি ফ্যান।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0bP78MCb" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ২৩ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51vMo-pHZ5L._SL1500_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ২৩">
+
+        <h3>23. 2.4GHz রিচার্জেবল ওয়্যারলেস মাউস (RGB লাইটসহ)</h3>
+        <p>সাইলেন্ট ক্লিক বাটন, স্লিম ডিজাইন, RGB লাইট ইফেক্ট ও USB রিসিভারসহ ল্যাপটপ ও পিসির স্মার্ট মাউস।</p>
+
+        <a class="buy-button" href="https://link.amazon/B0153RWZ4" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ২৪ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/61Yh2cxT1KL._SL1500_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ২৪">
+
+        <h3>24. হাই-স্পিড USB 3.0 থেকে Type-C OTG অ্যাডাপ্টার (2-Pack)</h3>
+        <p>মোবাইলে পেনড্রাইভ, মাউস, কিবোর্ড ও ফাস্ট ডেটা ট্রান্সফারের জন্য টেকসই অ্যালুমিনিয়াম OTG কনভার্টার।</p>
+
+        <a class="buy-button" href="https://link.amazon/B039qPteZ" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <!-- গ্যাজেট ২৫ -->
+    <div class="gadget-card">
+        <img class="product-img"
+        src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/71wy3KhH0hL._SL1500_.jpg"
+        onerror="this.style.display='none'"
+        alt="গ্যাজেট ২৫">
+
+        <h3>25. ব্রেইডেড কেবল USB থেকে Type-C OTG অ্যাডাপ্টার</h3>
+        <p>ফ্লেক্সিবল নাইলন ব্রেইডেড কেবল ও হাই-স্পিড ডেটা ট্রান্সফার সুবিধাসহ মজবুত Type-C OTG অ্যাডাপ্টার।</p>
+
+        <a class="buy-button" href="https://link.amazon/B09QCVJ4Z" target="_blank" rel="noopener noreferrer">
+            Amazon-এ দাম দেখুন / কিনুন
+        </a>
+    </div>
+
+    <div class="footer">
+        <p>তালহান১২৩ প্রোডাকশন</p>
+    </div>
+
+</div>
+
+</body>
 </html>
