@@ -10,7 +10,8 @@
       OneSignalDeferred.push(async function(OneSignal) {
         await OneSignal.init({
           appId: "82101ece-78e4-4f05-84c1-1104f225dd24",
-          serviceWorkerPath: "/talhan-site/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/talhan-site/" },
+          serviceWorkerPath: "/talhan-site/OneSignalSDK.sw.js",
           allowLocalhostAsSecureOrigin: true
         });
       });
@@ -30,13 +31,13 @@
             }
 
             setTimeout(() => {
-              const isOptedIn = OneSignal.User.PushSubscription.optedIn;
+              const isOptedIn = Boolean(OneSignal.User.PushSubscription.optedIn);
               if (statusEl) {
                 statusEl.textContent = isOptedIn
                   ? "✅ নোটিফিকেশন চালু হয়েছে!"
                   : "ব্রাউজারে অনুমতি চেক করুন বা পেজ রিফ্রেশ করুন।";
               }
-            }, 1000);
+            }, 1500);
           } catch (err) {
             if (statusEl) {
               statusEl.textContent = "সমস্যা হয়েছে: " + (err && err.message ? err.message : "আবার চেষ্টা করুন।");
