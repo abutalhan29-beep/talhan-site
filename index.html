@@ -51,9 +51,17 @@
     }
 
     .tagline {
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .sub-tagline {
       margin: 0 0 18px;
       color: var(--muted);
-      font-size: 15px;
+      font-size: 14px;
       line-height: 1.7;
     }
 
@@ -210,12 +218,13 @@
 <body>
   <main class="container">
     <h1>তালহান টেক হাব 🚀</h1>
-    <p class="tagline">ভাইরাল ও স্মার্ট গ্যাজেটের বিশ্বস্ত ঠিকানা</p>
+    <p class="tagline">নতুন গ্যাজেট ও দারুণ অফার সবার আগে!</p>
+    <p class="sub-tagline">স্মার্ট গ্যাজেট, আকর্ষণীয় ডিল ও নতুন প্রোডাক্টের আপডেট পান এক জায়গায়।</p>
 
     <button type="button" class="notify-btn" onclick="triggerWebpushrPrompt()">
-      🔔 নতুন অফারের নোটিফিকেশন চালু করুন
+      🔔 আপডেট পেতে সাবস্ক্রাইব করুন
     </button>
-    <div id="push-status" role="status" aria-live="polite"></div>
+    <div id="push-status" role="status" aria-live="polite">আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!</div>
 
     <hr style="border: 0; border-top: 1px solid rgba(127,153,210,.3); margin: 25px 0;">
     <h2 class="section-title">🔥 সেরা স্মার্ট গ্যাজেট কালেকশন</h2>
@@ -422,15 +431,15 @@
       if (Notification.permission === "granted") {
         btn.style.background = "linear-gradient(90deg, #0088cc, #2979ff)";
         btn.textContent = "✅ নোটিফিকেশন চালু আছে";
-        statusEl.textContent = "আপনার নোটিফিকেশন ইতিমধ্যেই চালু আছে!";
+        statusEl.textContent = "আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!";
       } else if (Notification.permission === "denied") {
         btn.style.background = "linear-gradient(90deg, #dc3545, #ff4081)";
         btn.textContent = "❌ নোটিফিকেশন বন্ধ করা";
         statusEl.textContent = "⚠️ ব্রাউজার সেটিংস থেকে নোটিফিকেশন Block করা আছে, তা Allow করুন।";
       } else {
         btn.style.background = "linear-gradient(90deg, #00c853, #00bfa5, #00b4d8)";
-        btn.textContent = "🔔 নতুন অফারের নোটিফিকেশন চালু করুন";
-        statusEl.textContent = "";
+        btn.textContent = "🔔 আপডেট পেতে সাবস্ক্রাইব করুন";
+        statusEl.textContent = "আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!";
       }
     }
 
@@ -459,7 +468,7 @@
       Notification.requestPermission().then(function(permission) {
         if (permission === "granted") {
           updateButtonState();
-          statusEl.textContent = "সফলভাবে অফার নোটিফিকেশন চালু হয়েছে!";
+          statusEl.textContent = "আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!";
           if (typeof webpushr !== "undefined") {
             webpushr('showPrompt');
           }
