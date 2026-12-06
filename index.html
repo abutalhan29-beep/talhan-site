@@ -416,7 +416,7 @@
     </footer>
   </main>
 
-  <!-- start webpushr tracking code --> 
+  <!-- start webpushr tracking code -->
   <script>(function(w,d, s, id) {if(typeof(w.webpushr)!=='undefined') return;w.webpushr=w.webpushr||function(){(w.webpushr.q=w.webpushr.q||[]).push(arguments)};var js, fjs = d.getElementsByTagName(s)[0];js = d.createElement(s); js.id = id;js.src = "https://cdn.webpushr.com/app.min.js";
   fjs.parentNode.appendChild(js);}(window,document, 'script', 'webpushr-jssdk-alternative'));
   webpushr('init','BJHNKjwHuTiZ2POvPEAZom8wwSnbuf9OSSW9zAK3fwOMaeVb776C4YJsfpN_Z689CCseB3Z-s_prePV3wM7n4L4','https://abutalhan29-beep.github.io/talhan-site/webpushr-sw.js','/talhan-site/');</script>
@@ -453,30 +453,23 @@
         statusEl.textContent = "এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না।";
         return;
       }
-      if (Notification.permission === "granted") {
-        updateButtonState();
-        return;
-      }
-      if (Notification.permission === "denied") {
+      if (Notification.permission === "granted" || Notification.permission === "denied") {
         updateButtonState();
         return;
       }
 
-      btn.style.background = "linear-gradient(90deg, #ff9800, #ff5722)";
-      btn.textContent = "⏳ পপ-আপে Allow দিন...";
+      if (btn && statusEl) {
+        btn.style.background = "linear-gradient(90deg, #ff9800, #ff5722)";
+        btn.textContent = "⏳ অনুমতি বক্স খুলছে...";
+        statusEl.textContent = "ব্রাউজারের Allow বাটনে চাপ দিন।";
+      }
 
-      Notification.requestPermission().then(function(permission) {
-        if (permission === "granted") {
-          updateButtonState();
-          statusEl.textContent = "আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!";
-          if (typeof webpushr !== "undefined") {
-            webpushr('showPrompt');
-          }
-        } else {
-          updateButtonState();
-          statusEl.textContent = "আপনি Allow করেননি।";
-        }
-      });
+      if (typeof webpushr !== "undefined") {
+        webpushr("showPrompt");
+        setTimeout(updateButtonState, 2500);
+      } else if (statusEl) {
+        statusEl.textContent = "নোটিফিকেশন সিস্টেম লোড হচ্ছে, একটু পর আবার চেষ্টা করুন।";
+      }
     }
   </script>
 </body>
