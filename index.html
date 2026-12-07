@@ -150,6 +150,75 @@
       background: linear-gradient(135deg, #fff, #eaf4ff);
     }
 
+    /* স্লাইডার / সোয়াইপ গ্যালারি স্টাইল */
+    .slider-wrap {
+      position: relative;
+      margin: 0 auto 16px;
+      border: 2px solid rgba(0,229,255,.35);
+      border-radius: 15px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #fff, #eaf4ff);
+    }
+
+    .slider-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+    }
+
+    .slider-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .slide-item {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 230px;
+      padding: 12px;
+      object-fit: contain;
+      scroll-snap-align: start;
+      display: block;
+    }
+
+    .slider-dots {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 0 10px;
+      background: rgba(13, 15, 33, .78);
+    }
+
+    .slider-dot {
+      width: 9px;
+      height: 9px;
+      border: none;
+      border-radius: 999px;
+      padding: 0;
+      cursor: pointer;
+      background: rgba(255, 255, 255, .38);
+      transition: transform .2s ease, background .2s ease, width .2s ease;
+    }
+
+    .slider-dot.active {
+      width: 20px;
+      background: var(--cyan);
+    }
+
+    .swipe-hint {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(8, 11, 24, .72);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
     .gadget-card h3 {
       margin: 0 0 11px;
       color: #fff;
@@ -202,7 +271,7 @@
       body { padding: 12px 9px 24px; }
       .container { padding: 23px 12px; border-radius: 20px; }
       .gadget-card { padding: 15px; border-radius: 17px; }
-      .product-img { height: 200px; }
+      .product-img, .slide-item { height: 200px; }
       .gadget-card h3 { font-size: 16px; }
       .notify-btn { width: 100%; }
     }
@@ -229,8 +298,19 @@
     <hr style="border: 0; border-top: 1px solid rgba(127,153,210,.3); margin: 25px 0;">
     <h2 class="section-title">🔥 সেরা স্মার্ট গ্যাজেট কালেকশন</h2>
 
+    <!-- ১ নম্বর প্রোডাক্ট: ৫টি ছবি সোয়াইপ করে দেখার গ্যালারি -->
     <div class="gadget-card">
-      <img class="product-img" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/41iqRillKoL._SL1024_.jpg" onerror="this.style.display='none'" alt="CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার">
+      <div class="slider-wrap" data-slider>
+        <span class="swipe-hint">↔ টেনে ৫টি ছবি দেখুন</span>
+        <div class="slider-track">
+          <img class="slide-item" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/41iqRillKoL._SL1024_.jpg" onerror="this.style.display='none'" alt="CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার ছবি ১">
+          <img class="slide-item" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/41uvLUxjAVL._SL1024_.jpg" onerror="this.style.display='none'" alt="CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার ছবি ২">
+          <img class="slide-item" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/412tlCjHr4L._SL1024_.jpg" onerror="this.style.display='none'" alt="CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার ছবি ৩">
+          <img class="slide-item" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/41mELV4fgVL._SL1024_.jpg" onerror="this.style.display='none'" alt="CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার ছবি ৪">
+          <img class="slide-item" src="https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/51ZShUV5JyL._SL1024_.jpg" onerror="this.style.display='none'" alt="CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার ছবি ৫">
+        </div>
+        <div class="slider-dots" aria-label="ছবি পরিবর্তন"></div>
+      </div>
       <h3>1. CALANDIS Qi ওয়্যারলেস চার্জিং রিসিভার অ্যাডাপ্টার (Type-C)</h3>
       <p>যেকোনো সাধারণ Type-C স্মার্টফোনের কভারের ভেতরে লাগিয়ে সহজেই ওয়্যারলেস চার্জিং সুবিধা উপভোগ করুন।</p>
       <a class="buy-button" href="https://link.amazon/B04saGFQS" target="_blank" rel="noopener noreferrer">Amazon-এ দাম দেখুন / কিনুন</a>
@@ -423,6 +503,31 @@
   <!-- end webpushr tracking code -->
 
   <script>
+    // স্লাইডার ডট ও সোয়াইপ সিংক
+    document.querySelectorAll("[data-slider]").forEach((slider) => {
+      const track = slider.querySelector(".slider-track");
+      const slides = Array.from(track.querySelectorAll(".slide-item"));
+      const dotsBox = slider.querySelector(".slider-dots");
+      if (!track || slides.length === 0 || !dotsBox) return;
+
+      const dots = slides.map((_, idx) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "slider-dot" + (idx === 0 ? " active" : "");
+        dot.setAttribute("aria-label", `ছবি ${idx + 1}`);
+        dot.addEventListener("click", () => {
+          track.scrollTo({ left: idx * track.clientWidth, behavior: "smooth" });
+        });
+        dotsBox.appendChild(dot);
+        return dot;
+      });
+
+      track.addEventListener("scroll", () => {
+        const activeIdx = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+        dots.forEach((d, i) => d.classList.toggle("active", i === activeIdx));
+      }, { passive: true });
+    });
+
     function updateButtonState() {
       const btn = document.querySelector(".notify-btn");
       const statusEl = document.getElementById("push-status");
