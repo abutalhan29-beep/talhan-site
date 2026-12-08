@@ -312,7 +312,7 @@
     <div id="push-status" role="status" aria-live="polite">আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!</div>
 
     <div class="promo-video-box">
-      <video src="1000027368.mp4" controls playsinline preload="metadata"></video>
+      <video id="promoVideo" src="1000027368.mp4" autoplay muted loop playsinline controls preload="auto"></video>
     </div>
 
     <hr style="border: 0; border-top: 1px solid rgba(127,153,210,.3); margin: 25px 0;">
@@ -523,6 +523,19 @@
   <!-- end webpushr tracking code -->
 
   <script>
+    const promoVid = document.getElementById("promoVideo");
+    if (promoVid) {
+      promoVid.play().catch(() => {});
+      const enableSound = () => {
+        promoVid.muted = false;
+        promoVid.play().catch(() => {});
+        document.removeEventListener("touchstart", enableSound);
+        document.removeEventListener("click", enableSound);
+      };
+      document.addEventListener("touchstart", enableSound, { once: true });
+      document.addEventListener("click", enableSound, { once: true });
+    }
+
     document.querySelectorAll("[data-slider]").forEach((slider) => {
       const track = slider.querySelector(".slider-track");
       const slides = Array.from(track.querySelectorAll(".slide-item"));
