@@ -511,6 +511,12 @@
       <a class="buy-button" href="https://link.amazon/B0e5zJO4U" target="_blank" rel="noopener noreferrer">Amazon-এ দাম দেখুন / কিনুন</a>
     </div>
 
+    <hr style="border: 0; border-top: 1px solid rgba(127,153,210,.3); margin: 28px 0;">
+    <h2 class="section-title">🎬 গ্যাজেট ডেমো ভিডিও</h2>
+    <div id="auto-video-list">
+      <p style="color:#c6cde2; font-size:14px;">ভিডিও লোড হচ্ছে...</p>
+    </div>
+
     <footer class="footer">
       <p>তালহান১২৩ প্রোডাকশন</p>
     </footer>
@@ -608,6 +614,43 @@
         statusEl.textContent = "নোটিফিকেশন সিস্টেম লোড হচ্ছে, একটু পর আবার চেষ্টা করুন।";
       }
     }
+
+    (function () {
+      const owner = "abutalhan29-beep";
+      const repo = "talhan-site";
+      const folder = "videos";
+      const box = document.getElementById("auto-video-list");
+      if (!box) return;
+
+      fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${folder}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((items) => {
+          const vids = items.filter((f) => /\.(mp4|webm|ogg|mov)$/i.test(f.name));
+          if (!vids.length) {
+            box.innerHTML = "<p style='color:#c6cde2; font-size:14px;'>'videos' ফোল্ডারে এখনো কোনো ভিডিও নেই।</p>";
+            return;
+          }
+          box.innerHTML = "";
+          vids.forEach((f) => {
+            const card = document.createElement("div");
+            card.className = "gadget-card";
+            const vid = document.createElement("video");
+            vid.src = f.download_url;
+            vid.controls = true;
+            vid.preload = "metadata";
+            vid.style.cssText = "width:100%;max-height:420px;border-radius:12px;background:#000;";
+            const title = document.createElement("h3");
+            title.style.marginTop = "12px";
+            title.textContent = f.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+            card.appendChild(vid);
+            card.appendChild(title);
+            box.appendChild(card);
+          });
+        })
+        .catch(() => {
+          box.innerHTML = "<p style='color:#c6cde2; font-size:14px;'>নতুন ভিডিও দেখতে GitHub-এ 'videos' ফোল্ডারে ভিডিও আপলোড করুন।</p>";
+        });
+    })();
   </script>
 </body>
 </html>
