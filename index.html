@@ -618,37 +618,63 @@
     (function () {
       const owner = "abutalhan29-beep";
       const repo = "talhan-site";
-      const folder = "videos";
       const box = document.getElementById("auto-video-list");
       if (!box) return;
 
-      fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${folder}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((items) => {
-          const vids = items.filter((f) => /\.(mp4|webm|ogg|mov)$/i.test(f.name));
-          if (!vids.length) {
-            box.innerHTML = "<p style='color:#c6cde2; font-size:14px;'>'videos' ফোল্ডারে এখনো কোনো ভিডিও নেই।</p>";
+      const foundVideos = [];
+      const seenPaths = new Set();
+
+      async function scanFolder(path = "") {
+        const apiUrl = path
+          ? `https://api.github.com/repos/${owner}/${repo}/contents/${encodeURIComponent(path)}`
+          : `https://api.github.com/repos/${owner}/${repo}/contents`;
+
+        const res = await fetch(apiUrl);
+        if (!res.ok) return;
+        const items = await res.json();
+        if (!Array.isArray(items)) return;
+
+        for (const item of items) {
+          if (item.type === "file" && /\.(mp4|webm|ogg|mov)$/i.test(item.name)) {
+            if (!seenPaths.has(item.path)) {
+              seenPaths.add(item.path);
+              foundVideos.push(item);
+            }
+          } else if (item.type === "dir") {
+            await scanFolder(item.path);
+          }
+        }
+      }
+
+      scanFolder("")
+        .then(() => {
+          if (!foundVideos.length) {
+            box.innerHTML = "<p style='color:#c6cde2; font-size:14px;'>এখনো কোনো ভিডিও ফাইল পাওয়া যায়নি। যেকোনো ফোল্ডারে ভিডিও আপলোড করুন।</p>";
             return;
           }
+
           box.innerHTML = "";
-          vids.forEach((f) => {
+          foundVideos.forEach((f) => {
             const card = document.createElement("div");
             card.className = "gadget-card";
+
             const vid = document.createElement("video");
             vid.src = f.download_url;
             vid.controls = true;
             vid.preload = "metadata";
             vid.style.cssText = "width:100%;max-height:420px;border-radius:12px;background:#000;";
+
             const title = document.createElement("h3");
             title.style.marginTop = "12px";
             title.textContent = f.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+
             card.appendChild(vid);
             card.appendChild(title);
             box.appendChild(card);
           });
         })
         .catch(() => {
-          box.innerHTML = "<p style='color:#c6cde2; font-size:14px;'>নতুন ভিডিও দেখতে GitHub-এ 'videos' ফোল্ডারে ভিডিও আপলোড করুন।</p>";
+          box.innerHTML = "<p style='color:#c6cde2; font-size:14px;'>ভিডিও তালিকা লোড করতে সমস্যা হয়েছে, একটু পর রিফ্রেশ করুন।</p>";
         });
     })();
   </script>
