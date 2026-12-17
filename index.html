@@ -65,35 +65,43 @@
       line-height: 1.7;
     }
 
-    .whatsapp-btn {
+    .action-btn {
       display: inline-block;
       max-width: 100%;
-      padding: 14px 24px;
+      padding: 14px 22px;
       border: 1px solid rgba(255,255,255,.7);
       border-radius: 999px;
-      background: linear-gradient(90deg, #25D366, #128C7E);
       color: #fff;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       line-height: 1.5;
       text-decoration: none;
       cursor: pointer;
-      box-shadow: 0 7px 22px rgba(37,211,102,.28), 0 0 15px rgba(18,140,126,.20);
-      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease, background .3s ease;
     }
 
-    .whatsapp-btn:hover {
+    .whatsapp-btn {
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #25D366, #128C7E);
+      box-shadow: 0 7px 22px rgba(37,211,102,.28), 0 0 15px rgba(18,140,126,.20);
+    }
+
+    .notify-btn {
+      background: linear-gradient(90deg, #00c853, #00bfa5, #00b4d8);
+      box-shadow: 0 7px 22px rgba(0,200,130,.22), 0 0 15px rgba(0,229,255,.14);
+    }
+
+    .action-btn:hover {
       transform: translateY(-2px);
       filter: brightness(1.08);
-      box-shadow: 0 9px 26px rgba(37,211,102,.38);
     }
 
-    .whatsapp-btn:focus-visible, .buy-button:focus-visible {
+    .action-btn:focus-visible, .buy-button:focus-visible {
       outline: 3px solid #fff;
       outline-offset: 3px;
     }
 
-    .channel-note {
+    #push-status {
       min-height: 22px;
       margin-top: 10px;
       color: var(--cyan);
@@ -290,7 +298,7 @@
       .gadget-card { padding: 15px; border-radius: 17px; }
       .product-img, .slide-item { height: 200px; }
       .gadget-card h3 { font-size: 16px; }
-      .whatsapp-btn { width: 100%; }
+      .action-btn { width: 100%; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -307,10 +315,14 @@
     <p class="tagline">নতুন গ্যাজেট ও দারুণ অফার সবার আগে!</p>
     <p class="sub-tagline">স্মার্ট গ্যাজেট, আকর্ষণীয় ডিল ও নতুন প্রোডাক্টের আপডেট পান এক জায়গায়।</p>
 
-    <a class="whatsapp-btn" href="https://whatsapp.com/channel/0029Vb9QgVLHgZWlO0HkJm04" target="_blank" rel="noopener noreferrer">
+    <a class="action-btn whatsapp-btn" href="https://whatsapp.com/channel/0029Vb9QgVLHgZWlO0HkJm04" target="_blank" rel="noopener noreferrer">
       💬 WhatsApp চ্যানেলে জয়েন করুন
     </a>
-    <div class="channel-note" role="status" aria-live="polite">নতুন গ্যাজেট ও অফারের আপডেট সরাসরি WhatsApp চ্যানেলে পান!</div>
+    <br>
+    <button type="button" class="action-btn notify-btn" onclick="triggerWebpushrPrompt()">
+      🔔 আপডেট পেতে সাবস্ক্রাইব করুন
+    </button>
+    <div id="push-status" role="status" aria-live="polite">আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!</div>
 
     <div class="promo-video-box">
       <video id="promoVideo" src="1000027368.mp4" autoplay muted loop playsinline controls preload="auto"></video>
@@ -558,6 +570,12 @@
     </footer>
   </main>
 
+  <!-- start webpushr tracking code -->
+  <script>(function(w,d, s, id) {if(typeof(w.webpushr)!=='undefined') return;w.webpushr=w.webpushr||function(){(w.webpushr.q=w.webpushr.q||[]).push(arguments)};var js, fjs = d.getElementsByTagName(s)[0];js = d.createElement(s); js.id = id;js.src = "https://cdn.webpushr.com/app.min.js";
+  fjs.parentNode.appendChild(js);}(window,document, 'script', 'webpushr-jssdk-alternative'));
+  webpushr('init','BJHNKjwHuTiZ2POvPEAZom8wwSnbuf9OSSW9zAK3fwOMaeVb776C4YJsfpN_Z689CCseB3Z-s_prePV3wM7n4L4','https://abutalhan29-beep.github.io/talhan-site/webpushr-sw.js','/talhan-site/');</script>
+  <!-- end webpushr tracking code -->
+
   <script>
     const promoVid = document.getElementById("promoVideo");
     if (promoVid) {
@@ -595,6 +613,55 @@
         dots.forEach((d, i) => d.classList.toggle("active", i === activeIdx));
       }, { passive: true });
     });
+
+    function updateButtonState() {
+      const btn = document.querySelector(".notify-btn");
+      const statusEl = document.getElementById("push-status");
+      if (!btn || !statusEl || !("Notification" in window)) return;
+
+      if (Notification.permission === "granted") {
+        btn.style.background = "linear-gradient(90deg, #0088cc, #2979ff)";
+        btn.textContent = "✅ নোটিফিকেশন চালু আছে";
+        statusEl.textContent = "আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!";
+      } else if (Notification.permission === "denied") {
+        btn.style.background = "linear-gradient(90deg, #dc3545, #ff4081)";
+        btn.textContent = "❌ নোটিফিকেশন বন্ধ করা";
+        statusEl.textContent = "⚠️ ব্রাউজার সেটিংস থেকে নোটিফিকেশন Block করা আছে, তা Allow করুন।";
+      } else {
+        btn.style.background = "linear-gradient(90deg, #00c853, #00bfa5, #00b4d8)";
+        btn.textContent = "🔔 আপডেট পেতে সাবস্ক্রাইব করুন";
+        statusEl.textContent = "আপনার পছন্দের গ্যাজেটের খবর মিস করবেন না!";
+      }
+    }
+
+    window.addEventListener("load", updateButtonState);
+
+    function triggerWebpushrPrompt() {
+      const btn = document.querySelector(".notify-btn");
+      const statusEl = document.getElementById("push-status");
+
+      if (!("Notification" in window)) {
+        statusEl.textContent = "এই ব্রাউজারে নোটিফিকেশন সাপোর্ট করে না।";
+        return;
+      }
+      if (Notification.permission === "granted" || Notification.permission === "denied") {
+        updateButtonState();
+        return;
+      }
+
+      if (btn && statusEl) {
+        btn.style.background = "linear-gradient(90deg, #ff9800, #ff5722)";
+        btn.textContent = "⏳ অনুমতি বক্স খুলছে...";
+        statusEl.textContent = "ব্রাউজারের Allow বাটনে চাপ দিন।";
+      }
+
+      if (typeof webpushr !== "undefined") {
+        webpushr("showPrompt");
+        setTimeout(updateButtonState, 2500);
+      } else if (statusEl) {
+        statusEl.textContent = "নোটিফিকেশন সিস্টেম লোড হচ্ছে, একটু পর আবার চেষ্টা করুন।";
+      }
+    }
 
     (function () {
       const owner = "abutalhan29-beep";
